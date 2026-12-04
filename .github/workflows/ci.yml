@@ -29,11 +29,7 @@ jobs:
         run: go version
 
       - name: go.mod / go.sum tidy
-        # `go mod tidy -diff` needs Go >= 1.23; go.mod pins 1.20, so tidy
-        # in place and fail if anything changed.
-        run: |
-          go mod tidy
-          git diff --exit-code -- go.mod go.sum
+        run: go mod tidy -diff
 
       - name: go vet
         run: go vet ./...
@@ -50,6 +46,20 @@ jobs:
 
       - name: go test
         run: go test -race ./...
+
+      # Keep the go directive current: with an old directive, Go builds the
+      # binary with the old defaults of that version (its DefaultGODEBUG),
+      # among them classical-only TLS (tlsmlkem=0). See mwuertinger/hal-config#35.
+      - name: Go defaults are current (no tlsmlkem=0, rsa1024min=0, tlssha1=1)
+        run: |
+          go build -o "$RUNNER_TEMP/godebug-check" .
+          godebug=$(go version -m "$RUNNER_TEMP/godebug-check" | sed -n 's/^\tbuild\tDefaultGODEBUG=//p')
+          echo "DefaultGODEBUG=${godebug:-(empty)}"
+          case ",$godebug," in
+            *,tlsmlkem=0,*|*,rsa1024min=0,*|*,tlssha1=1,*)
+              echo "::error::DefaultGODEBUG keeps old defaults; raise the go directive in go.mod to >= 1.25"
+              exit 1 ;;
+          esac
 
       - name: Cross-build for Raspberry Pi (linux/arm v7, static)
         env:

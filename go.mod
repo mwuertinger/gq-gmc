@@ -1,6 +1,6 @@
 module github.com/mwuertinger/gq-gmc
 
-go 1.20
+go 1.27.4
 
 require (
 	github.com/influxdata/influxdb1-client v0.0.0-20220302092344-a9ab5670611c
